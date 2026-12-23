@@ -5,7 +5,12 @@ const errors = [];
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
 const page = await context.newPage();
+const yandexRequests = [];
 page.on("pageerror", e => errors.push(e.message));
+page.on("request", request => {
+  const url = request.url();
+  if (/mc\.yandex\.ru|metrika/i.test(url)) yandexRequests.push(url);
+});
 await page.route("https://open.er-api.com/v6/latest/**", async route => {
   const base = new URL(route.request().url()).pathname.split("/").pop();
   const rates = base === "USD"
@@ -24,6 +29,8 @@ await page.route("https://open.er-api.com/v6/latest/**", async route => {
 });
 const response = await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
 if (!response || response.status() >= 400) errors.push("Converter page failed to load.");
+const html = await page.content();
+if (/metrika\.js|mc\.yandex\.ru|114858216/i.test(html)) errors.push("Page HTML still references Yandex Metrika.");
 await page.waitForSelector("#unit-kind");
 await page.locator("#unit-kind").selectOption("length");
 await page.locator("#unit-amount").fill("1");
@@ -68,6 +75,7 @@ await page.waitForFunction(() => document.querySelector("#money-result")?.textCo
 await page.setViewportSize({ width: 390, height: 844 });
 const width = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
 if (width.scroll > width.viewport + 2) errors.push("Horizontal overflow at 390px: " + width.scroll + "/" + width.viewport);
+if (yandexRequests.length) errors.push("Page requested Yandex Metrika: " + yandexRequests.join(", "));
 await browser.close();
 console.log("Единицы: проверены длина, масса, температура, давление, валютный курс, смена валюты, обновление и мобильная ширина.");
 console.log("Errors: " + errors.length);

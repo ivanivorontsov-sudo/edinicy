@@ -6,6 +6,7 @@ on:
     paths:
       - "assets/site-support.css"
       - "assets/site-support.js"
+      - "assets/metrika.js"
       - "index.html"
       - "app.js"
       - "style.css"
@@ -16,6 +17,7 @@ on:
     paths:
       - "assets/site-support.css"
       - "assets/site-support.js"
+      - "assets/metrika.js"
       - "index.html"
       - "app.js"
       - "style.css"
